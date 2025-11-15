@@ -7,7 +7,7 @@ remotes::install_github("ropensci/bold")
 remotes::install_github("fkeck/refdb")
 
 #still problems
-# sudo apt-get install --reinstall libcurl4-openssl-dev libssl-dev libfontconfig1-dev libxml2-dev 
+sudo apt-get install --reinstall libcurl4-openssl-dev libssl-dev libfontconfig1-dev libxml2-dev 
 
 # SHOULD FIX PROBLEMS WITH THE FOLLOWING PACKAGES    
 # XML

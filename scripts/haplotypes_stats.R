@@ -1,46 +1,64 @@
 #----------------------------------# INSTALL AND LOAD PACKAGES #----------------------------------#
 
 # Install necessary packages if they are not already installed
-packages <- c("BiocManager", "haplotypes", "pegas", "ape", "dplyr", "stringr", "phangorn")
+packages <- c("haplotypes", "pegas", "ape", "dplyr", "stringr", "phangorn")
 installed_packages <- rownames(installed.packages())
 sapply(packages, function(pkg) {
   if (!pkg %in% installed_packages) install.packages(pkg)
 })
 
 # Load the libraries
-lapply(packages[-1], library, character.only = TRUE)
+lapply(packages, library, character.only = TRUE)
 
 #------------------------------------# SET WORKING DIRECTORY #------------------------------------#
 
-setwd("/media/karla/stash/sharkray_lab/project/bash_rrr/test") # *CHANGE*
-getwd() # check wd
+# *CHANGE* Set this to your project root directory
+setwd("/media/karla/stash/sharkray_lab/project/bash_rrr/test")
+cat("Working directory set to:", getwd(), "\n\n")
 
 #-----------------------------------------# IMPORT DATA #-----------------------------------------#
 
-# Import fasta file while converting it from dnabin to dna object *CHANGE*
-seq_dnabin <- read.dna("data/Him_nd2_out.fsname.fasta", format = "fasta")
+cat("=== Haplotype Analysis ===\n")
+
+# *CHANGE* Import fasta file while converting it from dnabin to dna object
+input_file <- "data/Him_nd2_out.fsname.fasta"
+
+if (!file.exists(input_file)) {
+  stop("Input FASTA file not found: ", input_file)
+}
+
+cat("Reading sequence data from:", input_file, "\n")
+seq_dnabin <- read.dna(input_file, format = "fasta")
+cat("  - Sequences loaded:", nrow(seq_dnabin), "\n")
+
 seq_dna <- as.dna(seq_dnabin)
 
 #-------------------------------------# GENERATE HAPLOTYPES #-------------------------------------#
 
-# generate haplotype data
-# "sic" - treat gaps as missing characters and coding them separately following the simple indel coding method.
+cat("\nGenerating haplotypes...\n")
+# Generate haplotype data
+# "sic" - treat gaps as missing characters and coding them separately
+# following the simple indel coding method.
 haplo_result <- haplotypes::haplotype(seq_dna, indels = "sic")
 
-# give one sequence for each haplotype - the full sequence - no contants removed
+# Give one sequence for each haplotype - the full sequence - no constants removed
 haplo_list_seq <- as.list(as.dna(haplo_result))   # convert to list
-class(haplo_list_seq)
 
-# give haplotype sequences names *CHANGE*
-names(haplo_list_seq) <- paste0("H3.", sprintf("%03d", seq_along(haplo_list_seq)))
+# *CHANGE* Give haplotype sequences names (e.g., "H3" for Himantura dataset 3)
+haplotype_prefix <- "H3"
+names(haplo_list_seq) <- paste0(haplotype_prefix, ".",
+                                sprintf("%03d", seq_along(haplo_list_seq)))
+
+cat("  - Number of haplotypes identified:", length(haplo_list_seq), "\n")
 
 haplo_dna <- as.DNAbin(haplo_list_seq) # convert list to dna
-class(haplo_dna)
 
 #---------------------------------------# CALCULATE STATS #---------------------------------------#
 
+cat("\nCalculating diversity statistics...\n")
+
 ## TOTAL
-# calculate and tabulate
+# Calculate and tabulate
 stats_table_total <- data.frame(
   N = nrow(seq_dna),      # Number of sequences
   H = haplo_result@nhap, # Number of haplotypes
@@ -49,25 +67,62 @@ stats_table_total <- data.frame(
 )
 
 # Output the stats table
-print(stats_table_total)
+cat("\nDiversity Statistics:\n")
+cat("  - Number of sequences (N):", stats_table_total$N, "\n")
+cat("  - Number of haplotypes (H):", stats_table_total$H, "\n")
+cat("  - Haplotype diversity (hd):", round(stats_table_total$hd, 4), "\n")
+cat("  - Nucleotide diversity (pi):", round(stats_table_total$pi, 5), "\n")
 
 #------------------------------------------# WRITE DATA #------------------------------------------#
 
-# save haplotype results to csv file *CHANGE*
+cat("\nSaving results...\n")
+
+# *CHANGE* Specify output directory and file prefix
+output_dir <- "nd2/haplo_stats"
+output_prefix <- "Him_nd2_out"
+
+# Check that output directory exists
+if (!dir.exists(output_dir)) {
+  dir.create(output_dir, recursive = TRUE)
+  cat("Created output directory:", output_dir, "\n")
+}
+
+# Save haplotype assignments to CSV file
 haplo_list <- as.list(haplo_result)
-capture.output(haplo_list$haplist, file = "nd2/haplo_stats/Him_nd2_out_haplotypes.csv")
+haplo_csv <- file.path(output_dir, paste0(output_prefix, "_haplotypes.csv"))
 
-# Save as a CSV file *CHANGE*
-write.csv(stats_table_total, file = "nd2/haplo_stats/Him_nd2_out_stats_total.csv", row.names = FALSE)
+# Create a properly formatted data frame for haplotype assignments
+haplo_assignment_df <- data.frame(
+  haplotype = rep(names(haplo_list_seq), sapply(haplo_list$haplist, length)),
+  sequence = unlist(haplo_list$haplist)
+)
+write.csv(haplo_assignment_df, file = haplo_csv, row.names = FALSE)
+cat("  - Saved haplotype assignments:", haplo_csv, "\n")
 
-# export DNAbin to FASTA file *CHANGE*
-write.dna(haplo_dna, file = "nd2/haplo_stats/Him_nd2_out_haplotypes.fasta", format = "fasta")
+# Save diversity statistics as a CSV file
+stats_csv <- file.path(output_dir, paste0(output_prefix, "_stats_total.csv"))
+write.csv(stats_table_total, file = stats_csv, row.names = FALSE)
+cat("  - Saved diversity statistics:", stats_csv, "\n")
 
-# Write the NEXUS file *CHANGE*
-# write.nexus.data(haplo_dna, file = "cytb/haplo_stats/Him_cytb_out_haplotypes.nex", datablock = FALSE, interleaved = FALSE)
+# Export DNAbin to FASTA file
+haplo_fasta <- file.path(output_dir, paste0(output_prefix, "_haplotypes.fasta"))
+write.dna(haplo_dna, file = haplo_fasta, format = "fasta")
+cat("  - Saved haplotype sequences:", haplo_fasta, "\n")
 
-# write haplotypes to PHYLIP file *CHANGE*
-# write.phyDat(haplo_dna, file = "cytb/haplo_stats/Him_cytb_out_haplotypes.phy", format = "phylip")
+# OPTIONAL: Write the NEXUS file
+# Uncomment to export haplotypes in NEXUS format
+# haplo_nexus <- file.path(output_dir, paste0(output_prefix, "_haplotypes.nex"))
+# write.nexus.data(haplo_dna, file = haplo_nexus, datablock = FALSE,
+#                  interleaved = FALSE)
+# cat("  - Saved NEXUS file:", haplo_nexus, "\n")
+
+# OPTIONAL: Write haplotypes to PHYLIP file
+# Uncomment to export haplotypes in PHYLIP format
+# haplo_phylip <- file.path(output_dir, paste0(output_prefix, "_haplotypes.phy"))
+# write.phyDat(haplo_dna, file = haplo_phylip, format = "phylip")
+# cat("  - Saved PHYLIP file:", haplo_phylip, "\n")
+
+cat("\n=== Haplotype analysis complete ===\n")
 
 #---------------------------------------------# END #---------------------------------------------#
 

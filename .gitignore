@@ -1,0 +1,200 @@
+# Species Delimitation Pipeline - .gitignore
+
+#---------------------------------# DATA FILES #---------------------------------#
+
+# Ignore all data files (these can be large and contain sensitive research data)
+data/
+*/data/
+
+# Ignore marker-specific output directories
+coi/
+cytb/
+nd2/
+*/coi/
+*/cytb/
+*/nd2/
+
+# Ignore common analysis output directories
+**/abgd.out/
+**/asap.out/
+**/iqtree.out/
+**/mptp.out/
+**/bptp.out/
+**/gmyc.out/
+**/gen_dist/
+**/haplo_stats/
+**/spec_assign/
+**/networks.out/
+
+#---------------------------------# SEQUENCE FILES #---------------------------------#
+
+# FASTA files
+*.fasta
+*.fas
+*.fa
+*.fna
+*.ffn
+*.faa
+*.frn
+
+# Alignment files
+*.aln
+*.phy
+*.phylip
+*.nex
+*.nexus
+*.nxs
+
+# Tree files
+*.tree
+*.trees
+*.treefile
+*.nwk
+*.newick
+
+#---------------------------------# ANALYSIS OUTPUT FILES #---------------------------------#
+
+# CSV and TSV outputs
+*.csv
+*.tsv
+*.txt
+
+# Image outputs
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.pdf
+*.tiff
+
+# BEAST/TreeAnnotator outputs
+*.xml
+*.log
+*.trees
+*.ops
+
+# IQTree outputs
+*.ckp.gz
+*.bionj
+*.mldist
+*.model.gz
+*.iqtree
+*.splits.nex
+*.contree
+
+#---------------------------------# R FILES #---------------------------------#
+
+# R history and session data
+.Rhistory
+.RData
+.Rapp.history
+
+# RStudio project files
+*.Rproj
+.Rproj.user/
+
+# R environment
+.Renviron
+.Rprofile
+
+# pkgdown site
+docs/
+
+# knitr and R markdown
+*.utf8.md
+*.knit.md
+*_cache/
+*_files/
+
+# Shiny token
+rsconnect/
+
+# R package build files
+*.tar.gz
+*.tgz
+src/*.o
+src/*.so
+src/*.dll
+
+#---------------------------------# GENEIOUS FILES #---------------------------------#
+
+# Geneious database files (if exported to project directory)
+*.geneious
+*.geneiousProject
+
+#---------------------------------# SYSTEM FILES #---------------------------------#
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.directory
+.Trash-*
+.nfs*
+
+#---------------------------------# TEMPORARY FILES #---------------------------------#
+
+# Backup files
+*.bak
+*.backup
+*.old
+*.orig
+*~
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Log files
+*.log
+
+#---------------------------------# EXCEPTIONS #---------------------------------#
+
+# Keep the README and documentation
+!README.md
+!pipeline.md
+
+# Keep the scripts
+!scripts/
+!scripts/*.R
+!scripts/*.sh
+
+# Keep example/test data (uncomment when you add it)
+# !data/example/
+# !data/test/
+
+# Keep directory structure (add empty .gitkeep files to preserve directories)
+!**/.gitkeep

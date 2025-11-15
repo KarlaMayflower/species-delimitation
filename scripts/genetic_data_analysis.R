@@ -1,43 +1,73 @@
-#----------------------------------# INSTALL AND LOAD PACKAGES #----------------------------------# # nolint: line_length_linter.
+#----------------------------------# INSTALL AND LOAD PACKAGES #----------------------------------#
 
 # Install necessary packages if they are not already installed
-packages <- c("BiocManager", "adegenet", "ape", "spider", "ggplot2", "dplyr", "svglite")
+packages <- c("adegenet", "ape", "spider", "ggplot2", "dplyr", "svglite")
 installed_packages <- rownames(installed.packages())
 sapply(packages, function(pkg) {
   if (!pkg %in% installed_packages) install.packages(pkg)
 })
 
 # Load the libraries
-lapply(packages[-1], library, character.only = TRUE)
+lapply(packages, library, character.only = TRUE)
 
 #------------------------------------# SET WORKING DIRECTORY #------------------------------------#
 
-setwd("/media/karla/stash/sharkray_lab/project/bash_rrr/test") # *CHANGE*
-getwd() # check wd
+# *CHANGE* Set this to your project root directory
+setwd("/media/karla/stash/sharkray_lab/project/bash_rrr/test")
+cat("Working directory set to:", getwd(), "\n\n")
 
 #-----------------------------------------# IMPORT DATA #-----------------------------------------#
 
-# Import fasta file, stored as matrix class DNAbin *CHANGE*
+# *CHANGE* Import fasta file, stored as matrix class DNAbin
+# Use "motus.fsname.fasta" for post-delimitation analysis
+# Use regular ".fsname.fasta" for pre-delimitation analysis
 seq_data_filepath <- "data/Him_cytb_motus.fsname.fasta"
+
+cat("=== Genetic Distance Analysis ===\n")
+cat("Reading sequence data from:", seq_data_filepath, "\n")
+
+# Check file exists
+if (!file.exists(seq_data_filepath)) {
+  stop("FASTA file not found: ", seq_data_filepath)
+}
+
 seq_data <- read.dna(seq_data_filepath, format = "fasta")
+cat("  - Sequences loaded:", nrow(seq_data), "\n")
 
 # Extract names
 specimen_names <- rownames(seq_data)
+
+# Extract species/MOTU names based on file type
 if (grepl("motus.fsname.fasta", seq_data_filepath)) {
+  # Post-delimitation: extract MOTU assignments
   species_names <- sub(".*_(MOTU[0-9]+)$", "\\1", specimen_names)
+  cat("  - Analysis type: Post-delimitation (MOTUs)\n")
 } else {
+  # Pre-delimitation: extract species names
   species_names <- sub(".*_([^_]+)_.*", "\\1", specimen_names)
+  cat("  - Analysis type: Pre-delimitation (species)\n")
 }
+
+# Validate that species names were extracted correctly
+if (any(species_names == specimen_names)) {
+  warning("Some species names could not be extracted from sequence names. ",
+          "Check naming convention.")
+}
+
+cat("  - Unique taxa/MOTUs:", length(unique(species_names)), "\n")
 
 #---------------------------# CALCULATE GENETIC DISTANCES INDIVIDUALS #----------------------------#
 
+cat("\nCalculating pairwise genetic distances...\n")
 # Calculate pairwise genetic distance using Kimura-2-parameter (K80) model
 # and pairwise deletion method for treatment of gaps/missing data
 dist_matrix <- dist.dna(seq_data, pairwise.deletion = TRUE, as.matrix = TRUE)
 
+cat("Calculating maximum intraspecific distances...\n")
 # Calculate maximum intra-specific distances
 max_intra <- maxInDist(dist_matrix, species_names)
 
+cat("Calculating nearest non-conspecific distances...\n")
 # Calculate nearest non-conspecific (nearest Neighbour distance)
 nearN <- nonConDist(dist_matrix, species_names)
 
@@ -56,9 +86,12 @@ max_intra_per <- max_intra * 100
 
 #-----------------------------# CALCULATE GENETIC DISTANCES SPECIES #------------------------------#
 
+cat("\nCalculating inter- and intraspecific distances...\n")
+
 # Initialize a matrix to store the average genetic distances between species
 species_list <- sort(unique(species_names)) # sort the species names alphabetically
 num_species <- length(species_list)
+cat("  - Number of taxa/MOTUs:", num_species, "\n")
 
 # Create a square matrix with the correct dimensions
 avg_dist_matrix <- matrix(NA, nrow = num_species, ncol = num_species)
@@ -101,7 +134,8 @@ for (i in 1:num_species) {
   indices_i <- which(species_names == species_i)
   # Calculate the intraspecies genetic distances
   if (length(indices_i) > 1) {
-    intra_distances <- dist_matrix[indices_i, indices_i][upper.tri(dist_matrix[indices_i, indices_i], diag = FALSE)]
+    intra_distances <- dist_matrix[indices_i, indices_i][upper.tri(
+      dist_matrix[indices_i, indices_i], diag = FALSE)]
     avg_intra_distances[i] <- mean(intra_distances)
     min_intra_distances[i] <- min(intra_distances)
     max_intra_distances[i] <- max(intra_distances)
@@ -113,6 +147,10 @@ for (i in 1:num_species) {
   }
 }
 
+# Check how many taxa have sufficient samples for intraspecific distance calculation
+taxa_with_samples <- sum(!is.na(avg_intra_distances))
+cat("  - Taxa with >1 sample (for intraspecific distances):", taxa_with_samples, "\n")
+
 # Create a data frame for intraspecies distances (already calculated)
 intraspecies_dist_df <- data.frame(
   Species = species_list,
@@ -122,6 +160,8 @@ intraspecies_dist_df <- data.frame(
 )
 
 #--------------------------------# PLOT DISTANCE MATRIX SPECIES #----------------------------------#
+
+cat("\nGenerating distance matrix visualization...\n")
 
 # Prepare the intraspecies data
 intraspecies_dist_df_long <- intraspecies_dist_df %>%
@@ -169,6 +209,8 @@ combined_dist_plot <- ggplot(combined_dist_df, aes(Species1, Species2)) +
 
 #-----------------------------------------# BARCODE GAP #------------------------------------------#
 
+cat("Generating barcoding gap plot...\n")
+
 # Make a dataframe with both distances
 gen_dist_per_df <- data.frame(nearN_per, max_intra_per, row.names = specimen_names)
 
@@ -193,23 +235,54 @@ barGap_plot <- ggplot(gen_dist_per_df, aes(x = max_intra_per, y = nearN_per)) +
 
 #------------------------------------# COMBINE AND WRITE DATA #------------------------------------#
 
+cat("\nSaving results...\n")
+
 # Add nearest neighbour names to the existing dataframe
 gen_dist_per_df$nearest_neighbour <- nearest_neighbour_names
 
-# Export as CSV *CHANGE*
-write.csv(gen_dist_per_df, "cytb/gen_dist/genDist_per_post.csv")
+# *CHANGE* Specify output directory and file prefix
+# Use "pre" or "post" to indicate pre- or post-delimitation analysis
+output_dir <- "cytb/gen_dist"
+output_prefix <- "post"  # or "pre"
 
-# Export max and min distances as CSV *CHANGE*
-write.csv(max_dist_matrix, "cytb/gen_dist/max_dist_matrix_post.csv")
-write.csv(min_dist_matrix, "cytb/gen_dist/min_dist_matrix_post.csv")
-write.csv(intraspecies_dist_df, "cytb/gen_dist/intraspecies_dist_post.csv")
+# Check that output directory exists
+if (!dir.exists(output_dir)) {
+  dir.create(output_dir, recursive = TRUE)
+  cat("Created output directory:", output_dir, "\n")
+}
 
-# Save the combined plot as a SVG file *CHANGE*
-ggsave(filename = "cytb/gen_dist/intra_inter_dist_matrix_post.svg",
-       plot = combined_dist_plot, width = 8, height = 6, dpi = 300, device = "svg")
+# Export as CSV
+csv_file <- file.path(output_dir, paste0("genDist_per_", output_prefix, ".csv"))
+write.csv(gen_dist_per_df, csv_file)
+cat("  - Saved:", csv_file, "\n")
 
-# Save the plot as a PNG file *CHANGE*
-ggsave(filename = "cytb/gen_dist/barGap_plot_post.svg",
-       plot = barGap_plot, width = 6, height = 6, dpi = 300, device = "svg")
+# Export max and min distances as CSV
+max_file <- file.path(output_dir, paste0("max_dist_matrix_", output_prefix, ".csv"))
+write.csv(max_dist_matrix, max_file)
+cat("  - Saved:", max_file, "\n")
+
+min_file <- file.path(output_dir, paste0("min_dist_matrix_", output_prefix, ".csv"))
+write.csv(min_dist_matrix, min_file)
+cat("  - Saved:", min_file, "\n")
+
+intra_file <- file.path(output_dir,
+                        paste0("intraspecies_dist_", output_prefix, ".csv"))
+write.csv(intraspecies_dist_df, intra_file)
+cat("  - Saved:", intra_file, "\n")
+
+# Save the combined plot as a SVG file
+plot_file <- file.path(output_dir,
+                       paste0("intra_inter_dist_matrix_", output_prefix, ".svg"))
+ggsave(filename = plot_file, plot = combined_dist_plot,
+       width = 8, height = 6, dpi = 300, device = "svg")
+cat("  - Saved:", plot_file, "\n")
+
+# Save the barcode gap plot as a SVG file
+bargap_file <- file.path(output_dir, paste0("barGap_plot_", output_prefix, ".svg"))
+ggsave(filename = bargap_file, plot = barGap_plot,
+       width = 6, height = 6, dpi = 300, device = "svg")
+cat("  - Saved:", bargap_file, "\n")
+
+cat("\n=== Genetic distance analysis complete ===\n")
 
 #---------------------------------------------# END #---------------------------------------------#
