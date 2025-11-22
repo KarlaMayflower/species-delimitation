@@ -77,7 +77,7 @@ replace_fasta_names <- function(sequences, csv_data) {
 mode <- "nexus"
 
 # *CHANGE* Set this to your project root directory (where your data/ folder is located)
-setwd("/media/karla/stash/sharkray_lab/project/bash_rrr/test/data")
+setwd("/path/to/project/data")
 cat("Working directory set to:", getwd(), "\n")
 cat("Running in mode:", mode, "\n\n")
 

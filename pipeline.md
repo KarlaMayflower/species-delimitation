@@ -14,20 +14,20 @@ conda activate speciesdelim
 
 ## 2. ABGD
 ### download and install abgd
-mkdir /media/karla/stash/sharkray_lab/project/software/abgd
-cd /media/karla/stash/sharkray_lab/project/software/abgd
+mkdir /path/to/project/software/abgd
+cd /path/to/directory/software/abgd
 wget https://bioinfo.mnhn.fr/abi/public/abgd/last.tgz
 tar -xvzf last.tgz
 cd Abgd
 make
 ### run abgd 
 #### default parameters except for X = 1.0; simple distances (d = 3)
-./abgd -d 3 -X 1.0 -a -o /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/abgd.out /media/karla/stash/sharkray_lab/project/bash_rrr/test/data/Him_nd2_comb.fsname.fasta
+./abgd -d 3 -X 1.0 -a -o /path/to/project/nd2/abgd.out /path/to/project/data/Him_nd2_comb.fsname.fasta
 
 ## 3. ASAP
 ### open and install asap
-mkdir /media/karla/stash/sharkray_lab/project/software/asap
-cd /media/karla/stash/sharkray_lab/project/software/asap
+mkdir /path/to/project/software/asap
+cd /path/to/project/software/asap
 ### weet nie of daar 'n verskil is in die en die ander een nie maar die een werk nie wget https://bioinfo.mnhn.fr/abi/public/asap/asap.tgz
 ### include zip file
 tar -xvzf asap.tar.gz
@@ -35,15 +35,15 @@ cd ASAP
 make
 ### run asap
 #### default with simple distances (d = 3)
-./asap -a -d 3 -o /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/asap.out /media/karla/stash/sharkray_lab/project/bash_rrr/test/data/Him_nd2_comb.fsname.fasta
+./asap -a -d 3 -o /path/to/project/nd2/asap.out /path/to/project/data/Him_nd2_comb.fsname.fasta
 ### save table in terminal output in text file
-nano /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/asap.out/asap_nd2_top10.out.txt
+nano /path/to/project/nd2/asap.out/asap_nd2_top10.out.txt
 
 ## 4. generate the ML tree for tree-based methods
 ### download and install iqtree
 sudo apt install iqtree -y
 ### run iqtree
-cd /media/karla/stash/sharkray_lab/project/bash_rrr/test
+cd /path/to/project
 mkdir nd2/iqtree.out
 
 #### create newick tree files by running iqtree2 with following options:
@@ -59,8 +59,8 @@ iqtree2 -s nd2/haplo_stats/Him_nd2_comb_haplotypes.fasta -m TEST -T AUTO -B 1000
 iqtree2 -s nd2/haplo_stats/Him_nd2_out_haplotypes.fasta -m TEST -T AUTO -B 1000 -alrt 1000  -o Fluvitrygon_signifer --prefix nd2/iqtree.out/Him_nd2_out_mltree
 
 ## 5. mPTP
-mkdir /media/karla/stash/sharkray_lab/project/software/mptp
-cd /media/karla/stash/sharkray_lab/project/software/mptp
+mkdir /path/to/project/software/mptp
+cd /path/to/project/software/mptp
 ### download and configure program
 wget https://github.com/Pas-Kapli/mptp/releases/download/v0.2.5/mptp-src-0.2.5.tar.gz
 tar -zxvf mptp-src-0.2.5.tar.gz
@@ -71,23 +71,23 @@ cd mptp-src-0.2.5
 make
 sudo make install
 ### run program with treefile
-mkdir /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/mptp.out
-mptp --ml --multi --tree_file /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/iqtree.out/Him_nd2_mltree.treefile --output_file /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/mptp.out/Him_nd2.mptp.out
+mkdir /path/to/project/nd2/mptp.out
+mptp --ml --multi --tree_file /path/to/project/nd2/iqtree.out/Him_nd2_mltree.treefile --output_file /path/to/project/nd2/mptp.out/Him_nd2.mptp.out
 
 ## 6. bPTP
 ### download program
-mkdir /media/karla/stash/sharkray_lab/project/software/bptp
-cd /media/karla/stash/sharkray_lab/project/software/bptp
+mkdir /path/to/project/software/bptp
+cd /path/to/project/software/bptp
 git clone https://github.com/zhangjiajie/PTP.git
 cd PTP
 ### install dependencies and program
 conda install dsdale24::pyqt5
 conda install bioconda::ete3
 conda install --file requirements.txt 
-/home/karla/miniconda3/envs/speciesdelim/bin/python setup.py install
+/path/to/miniconda3/envs/speciesdelim/bin/python setup.py install
 ### run program
-mkdir /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/bptp.out
-/home/karla/miniconda3/envs/speciesdelim/bin/python bin/bPTP.py -t /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/iqtree.out/Him_nd2_mltree.treefile -o /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/bptp.out/Him_nd2.bptp.out -s 1234 -r
+mkdir /path/to/project/nd2/bptp.out
+/path/to/miniconda3/envs/speciesdelim/bin/python bin/bPTP.py -t /path/to/project/nd2/iqtree.out/Him_nd2_mltree.treefile -o /path/to/project/nd2/bptp.out/Him_nd2.bptp.out -s 1234 -r
 
 #### 2024.08.27 problems with installation - for now use webserver
 https://species.h-its.org/
@@ -97,16 +97,16 @@ https://species.h-its.org/
 
 ## 7. GMYC
 ### download beast - software folder
-mkdir /media/karla/stash/sharkray_lab/project/software/beast
-cd /media/karla/stash/sharkray_lab/project/software/beast
+mkdir /path/to/project/software/beast
+cd /path/to/project/software/beast
 wget https://github.com/CompEvol/beast2/releases/download/v2.7.7/BEAST.v2.7.7.Linux.x86.tgz
 ### unzip folder
 tar -zxvf BEAST.v2.7.7.Linux.x86.tgz
 cd beast/bin
 ### make general output folder
-mkdir /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/gmyc.out
+mkdir /path/to/project/nd2/gmyc.out
 ### make output folder for beast
-mkdir /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/gmyc.out/beast.out
+mkdir /path/to/project/nd2/gmyc.out/beast.out
 ### open all of the following programs using:
 ./<program.name>
 ### follow these steps and save files
@@ -138,7 +138,7 @@ input: xml file generated by BEAUti
 ##### rename each iteration
 rename 's/Him_nd2_beauti.out/Him_nd2_beauti.out-1/' Him_nd2_beauti.out*
 ##### move to correct output file
-mv Him_nd2_beauti.out* /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/gmyc.out/beast.out
+mv Him_nd2_beauti.out* /path/to/project/nd2/gmyc.out/beast.out
 
 #### 7.3 LogAnalyser: local
 ##### analyse log files to evaluate robustness of results
@@ -169,7 +169,7 @@ use delim_GMYC.R script with Him_nd2.treeannotator.out.trees
 sudo apt install figtree
 ### open figtree
 figtree
-* open tree file: /media/karla/stash/sharkray_lab/project/bash_rrr/nd2/iqtree.out/Him_nd2_out_mltree.treefile
+* open tree file: /path/to/project/nd2/iqtree.out/Him_nd2_out_mltree.treefile
 * make sure tree is rooted to outgroup
 * if not - reroot and save
 
@@ -217,7 +217,7 @@ END;
 ### download popart dependencies
 sudo apt-get install libmarble-dev qtbase5-dev liblpsolve55-dev
 ### download popart
-cd /media/karla/stash/sharkray_lab/project/software
+cd /path/to/project/software
 git clone https://github.com/jessicawleigh/popart-current.git
 cd popart-current
 qmake && make
@@ -227,18 +227,18 @@ qmake && make
 * network -> minimum spanning network
 
 ### generate haplotype networks using fasthaN
-cd /media/karla/stash/sharkray_lab/project/software
+cd /path/to/project/software
 #### download FastHaN and grant execution permissions
 git clone https://github.com/ChenHuaLab/fastHaN.git
 cd fastHaN
 chmod +x fastHaN_linux
 #### run with generated phylip file
-mkdir /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/networks.out
-./fastHaN_linux mjn -i /media/karla/stash/sharkray_lab/project/bash_rrr/test/data/Him_nd2_comb.phy -t 8 -o /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/networks.out/Him_nd2_haplotypes
+mkdir /path/to/project/nd2/networks.out
+./fastHaN_linux mjn -i /path/to/project/data/Him_nd2_comb.phy -t 8 -o /path/to/project/nd2/networks.out/Him_nd2_haplotypes
 #### create metafile with haplotypes and MOTUs
-nano /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/networks.out/Him_nd2_haplotypes.meta
+nano /path/to/project/nd2/networks.out/Him_nd2_haplotypes.meta
 #### generate configuration files
-python3 ./Script/GenNetworkConfig.py /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/networks.out/Him_nd2_haplotypes.json /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/networks.out/Him_nd2_haplotypes.meta /media/karla/stash/sharkray_lab/project/bash_rrr/test/nd2/networks.out/Him_nd2_haplotypes_Conf
+python3 ./Script/GenNetworkConfig.py /path/to/project/nd2/networks.out/Him_nd2_haplotypes.json /path/to/project/nd2/networks.out/Him_nd2_haplotypes.meta /path/to/project/nd2/networks.out/Him_nd2_haplotypes_Conf
 #### visual with tcsBU
 open Visualization/tcsBU/tcsBU-master/index.html
 
@@ -256,7 +256,7 @@ open Visualization/tcsBU/tcsBU-master/index.html
 ## install mafft
 sudo apt install mafft
 ## perform alignment
-cd /media/karla/stash/sharkray_lab/project/bash_rrr/data/
+cd /path/to/project/data/
 mafft --maxiterate 1000 --globalpair Him_nd2_motu_ref.fasta > Him_nd2_motu_ref.align.fasta
 
 ## run assignment methods using R script 'specimen_assignment.R'

@@ -13,7 +13,7 @@ lapply(packages, library, character.only = TRUE)
 #------------------------------------# SET WORKING DIRECTORY #------------------------------------#
 
 # *CHANGE* Set this to your project root directory
-setwd("/media/karla/stash/sharkray_lab/project/bash_rrr/test")
+setwd("/path/to/project")
 cat("Working directory set to:", getwd(), "\n\n")
 
 #-----------------------------------------# IMPORT DATA #-----------------------------------------#
