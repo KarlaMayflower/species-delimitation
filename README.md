@@ -712,7 +712,6 @@ This pipeline is provided for academic and research use. Please cite appropriate
 
 For questions, issues, or suggestions:
 - Open an issue on GitHub
-- Contact: [Your contact information]
 
 ## Acknowledgments
 
