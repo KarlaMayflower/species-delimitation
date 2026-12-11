@@ -16,6 +16,7 @@ This pipeline implements a complete workflow from data extraction to specimen as
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Pipeline Workflow](#pipeline-workflow)
+- [Templates vs. worked copies](#templates-vs-worked-copies)
 - [Script Descriptions](#script-descriptions)
 - [Usage Instructions](#usage-instructions)
 - [File Naming Conventions](#file-naming-conventions)
@@ -27,7 +28,9 @@ This pipeline implements a complete workflow from data extraction to specimen as
 
 ### R Packages
 
-The following R packages are required:
+Not every step needs every package — `refdb`/`bold` are step 1 only,
+`splits`/`paran` step 12 only, `BarcodingR` step 17 only. Install details and
+CRAN-archive fallbacks are in [Installation step 3](#3-install-r-packages).
 
 **Data extraction and manipulation:**
 - `refdb` - Reference database management
@@ -62,25 +65,21 @@ The following R packages are required:
 
 The following external tools are required for the complete pipeline:
 
-- **ABGD** - Automatic Barcode Gap Discovery
-- **ASAP** - Assemble Species by Automatic Partitioning
-- **IQ-TREE** - Maximum likelihood phylogenetic inference
-- **BEAST2** - Bayesian phylogenetic analysis (for GMYC)
-- **mPTP** - Multi-rate Poisson Tree Processes
-- **bPTP** - Bayesian Poisson Tree Processes
-- **PopART** or **FastHaN** - Haplotype network visualization (optional)
+- **ABGD** - Automatic Barcode Gap Discovery (step 6)
+- **ASAP** - Assemble Species by Automatic Partitioning (step 7)
+- **IQ-TREE 2** - maximum likelihood phylogenetic inference (step 8)
+- **mPTP** - multi-rate Poisson Tree Processes (step 9)
+- **bPTP** - Bayesian Poisson Tree Processes (step 10)
+- **BEAST2** - Bayesian phylogenetic analysis; ultrametric tree for GMYC (step 11)
+- **fastHaN** - haplotype networks; PopART is an alternative (step 16)
+
+Version and install notes are in [section 4 below](#4-external-software).
 
 ### System Dependencies
 
-For Ubuntu/Debian systems, install the following:
-
-```bash
-sudo apt install -y pkg-config libcurl4-openssl-dev libssl-dev \
-  libfontconfig1-dev libxml2-dev gdal-bin libgdal-dev \
-  libharfbuzz-dev libfribidi-dev libgsl0-dev flex bison
-```
-
-See [rrr_trouble.sh](scripts/rrr_trouble.sh) for detailed dependency installation instructions.
+Ubuntu/Debian build libraries for the R packages and for compiling ABGD/ASAP/mPTP
+— the `apt` line is in [Installation step 1](#1-install-system-dependencies).
+[rrr_trouble.sh](scripts/rrr_trouble.sh) lists which library fixes which package.
 
 ## Installation
 
@@ -88,100 +87,138 @@ See [rrr_trouble.sh](scripts/rrr_trouble.sh) for detailed dependency installatio
 
 ```bash
 # Ubuntu/Debian
-sudo apt install -y pkg-config libcurl4-openssl-dev libssl-dev \
-  libfontconfig1-dev libxml2-dev gdal-bin libgdal-dev \
-  libharfbuzz-dev libfribidi-dev
+sudo apt install -y pkg-config build-essential \
+  libcurl4-openssl-dev libssl-dev libfontconfig1-dev libxml2-dev \
+  gdal-bin libgdal-dev libharfbuzz-dev libfribidi-dev \
+  libgsl-dev flex bison
 ```
 
-### 2. Install R Packages
+See [rrr_trouble.sh](scripts/rrr_trouble.sh) for which library fixes which
+package.
 
-Open R and run:
+### 2. Create the R environment
+
+R (and IQ-TREE) run from a [micromamba](https://mamba.readthedocs.io)
+environment named `speciesdelim`:
+
+```bash
+micromamba create -n speciesdelim -c conda-forge -c bioconda r-base iqtree
+micromamba activate speciesdelim
+```
+
+### 3. Install R Packages
 
 ```r
-# Install packages from CRAN
+# CRAN
 packages <- c("tidyverse", "dplyr", "data.table", "ape", "phangorn",
               "adegenet", "pegas", "spider", "ggplot2", "svglite",
               "stringr", "paran", "bioseq")
-
 install.packages(packages)
 
-# Install packages from GitHub
+# GitHub (data extraction, step 1)
 install.packages("remotes")
 remotes::install_github("ropensci/bold")
 remotes::install_github("fkeck/refdb")
 
-# Install from Bioconductor
+# Bioconductor (haplotypes, step 5)
 if (!require("BiocManager")) install.packages("BiocManager")
 BiocManager::install("haplotypes")
 
-# Install from R-Forge
+# splits — GMYC, step 12 only. Archived from CRAN; install from R-Forge,
+# or from the CRAN archive if R-Forge is down:
 install.packages("splits", repos = "http://R-Forge.R-project.org")
+# remotes::install_version("splits", "1.0-20")
 
-# Install BarcodingR (if available)
-# Check CRAN or contact package maintainer
-install.packages("BarcodingR")
+# BarcodingR — specimen assignment, step 17 only. Archived from CRAN:
+remotes::install_version("BarcodingR", "1.0-3")
 ```
 
-### 3. Download External Software
+Not every step needs every package — `refdb`/`bold` are only for step 1,
+`splits`/`paran` only for step 12, `BarcodingR` only for step 17. See the
+per-step table in [Templates vs. worked copies](#templates-vs-worked-copies).
 
-Follow installation instructions in [pipeline.md](pipeline.md) for:
-- ABGD, ASAP, IQ-TREE, BEAST2, mPTP, bPTP
+### 4. External Software
+
+| Tool | Used in | Install |
+|------|---------|---------|
+| IQ-TREE 2 | step 8 | in the `speciesdelim` env (above) |
+| ABGD | step 6 | build the C binary vendored in `software/ABGDpy/src/abgd` (`make`) — the original `bioinfo.mnhn.fr` host is gone |
+| ASAP | step 7 | build the C binary vendored in `software/ASAPy/src/asap` (`make`) |
+| mPTP | step 9 | <https://github.com/Pas-Kapli/mptp> |
+| bPTP | step 10 | <https://github.com/zhangjiajie/PTP> or the webserver <https://species.h-its.org/> |
+| BEAST2 | step 11 | <https://www.beast2.org/> (BEAUti, BEAST, LogCombiner, TreeAnnotator, Tracer) |
+| fastHaN | step 16 | <https://github.com/ChenHuaLab/fastHaN> (see pipeline.md) |
+
+Full commands are in [pipeline.md](pipeline.md).
 
 ## Pipeline Workflow
+
+The workflow is one numbered sequence of 17 steps in three phases. The same
+numbers are used in [pipeline.md](pipeline.md), which gives the exact commands
+for each step.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    PHASE 1: DATA PREPARATION                     │
 └─────────────────────────────────────────────────────────────────┘
-
-1. data_extraction_GB_BOLD.R
-   ↓ Downloads sequences from NCBI/BOLD
-
-2. Manual data cleaning in Geneious (alignment, quality control)
-   ↓
-
-3. naming_convention.R (mode = "nexus")
-   ↓ Standardizes sequence names and creates combined metadata
-
-4. genetic_data_analysis.R (pre-delimitation)
-   ↓ Calculates genetic distances and barcoding gaps
-
-5. haplotypes_stats.R
-   ↓ Generates haplotypes and diversity statistics
+ 1. data_extraction_GB_BOLD.R ...... download + pool NCBI/BOLD sequences
+ 2. Manual curation (Geneious) ..... align, QC, clean species names
+ 3. naming_convention.R [nexus] .... standardise names; write .fsname.fasta + .phy
+ 4. genetic_data_analysis.R [pre] .. pre-delimitation distances + barcoding gap
+ 5. haplotypes_stats.R [comb + out]  haplotypes + diversity stats
 
 ┌─────────────────────────────────────────────────────────────────┐
 │                 PHASE 2: SPECIES DELIMITATION                    │
 └─────────────────────────────────────────────────────────────────┘
-
-6. External delimitation methods:
-   - ABGD (command line)
-   - ASAP (command line)
-   - IQ-TREE → mPTP/bPTP
-   - BEAST → TreeAnnotator → delim_GMYC.R
-   ↓ Multiple methods produce MOTU assignments
-
-7. Manual consensus determination
-   ↓ Compare results, establish consensus MOTUs
+ 6. ABGD ........................... distance-based
+ 7. ASAP ........................... distance-based
+ 8. IQ-TREE ........................ ML tree (ingroup + rooted)
+ 9. mPTP ........................... tree-based
+10. bPTP ........................... tree-based
+11. BEAST2 → TreeAnnotator ......... ultrametric tree
+12. delim_GMYC.R ................... tree-based (GMYC)
+13. Manual consensus .............. ≥2 methods agree → Him_<marker>_motus.csv
 
 ┌─────────────────────────────────────────────────────────────────┐
 │              PHASE 3: POST-DELIMITATION ANALYSIS                 │
 └─────────────────────────────────────────────────────────────────┘
-
-8. naming_convention.R (mode = "motu")
-   ↓ Adds MOTU assignments to sequence names
-
-9. genetic_data_analysis.R (post-delimitation)
-   ↓ Recalculates distances with MOTU groupings
-
-10. specimen_assignment.R
-    ↓ Validates MOTU assignments using multiple methods
+14. naming_convention.R [motu] .... append _MOTU## to names
+15. genetic_data_analysis.R [post]  post-delimitation distances + barcoding gap
+16. fastHaN → tcsBU ............... haplotype networks
+17. specimen_assignment.R ......... BCMA / BP / FZ / FZKMER validation
 ```
+
+Labels in `[brackets]` are the value of the `# *CHANGE*` switch in that script
+(and the suffix of the matching worked copy in `run/` — see
+[Templates vs. worked copies](#templates-vs-worked-copies)).
+
+## Templates vs. worked copies
+
+The R code lives in two directories:
+
+| Directory  | Purpose |
+|------------|---------|
+| `scripts/` | **Generic templates.** Every tunable line is tagged `# *CHANGE*` — working directory, input/output paths, prefixes, mode switches. Edit these before running. |
+| `run/`     | **Worked copies** used for the *Himantura* nd2 study, already pointed at this repo. Run them as-is to reproduce the example, or copy and re-edit for a new dataset. |
+
+Worked copies are named `<script>_<variant>.R`, where the variant is the value
+of the script's `# *CHANGE*` switch:
+
+| Worked copy | Template | Step | Variant |
+|-------------|----------|------|---------|
+| `run/genetic_data_analysis_pre.R`  | `genetic_data_analysis.R` | 4  | input = `*_comb.fsname.fasta`, prefix `pre` |
+| `run/genetic_data_analysis_post.R` | `genetic_data_analysis.R` | 15 | input = `*_motus.fsname.fasta`, prefix `post` |
+| `run/haplotypes_stats_comb.R`      | `haplotypes_stats.R` | 5 | ingroup alignment (`*_comb`) — for networks |
+| `run/haplotypes_stats_out.R`       | `haplotypes_stats.R` | 5 | outgroup-inclusive alignment (`*_out`) — for rooted trees |
+| `run/specimen_assignment.R`        | `specimen_assignment.R` | 17 | (also fixes a `localMinima` call — see Troubleshooting) |
+
+Steps 1, 3, 12 and 14 have no worked copy; edit the template directly.
 
 ## Script Descriptions
 
 ### Core R Scripts
 
-#### 1. data_extraction_GB_BOLD.R
+#### data_extraction_GB_BOLD.R — step 1
 **Purpose:** Downloads and pools sequence data from online databases
 
 **Input:**
@@ -200,18 +237,23 @@ Follow installation instructions in [pipeline.md](pipeline.md) for:
 
 ---
 
-#### 2. naming_convention.R
-**Purpose:** Standardizes sequence naming conventions (combined script with two modes)
+#### naming_convention.R — steps 3 and 14
+**Purpose:** Standardizes sequence naming conventions. One script, one
+`mode` switch (line 77).
 
-**Mode 1: "nexus" (Pre-delimitation)**
+> This script sets its working directory to `<project>/data`, not the project
+> root, and reads/writes file names relative to `data/`.
+
+**`mode <- "nexus"` — step 3 (pre-delimitation)**
 - Combines metadata from multiple markers
 - Creates standardized names: `genus_species_datasetID`
-- Exports FASTA and PHYLIP formats
+- Exports `.fsname.fasta`, `Him_all_metadata.fsname.csv`, and `.phy` (PHYLIP,
+  used by fastHaN in step 16)
 
-**Mode 2: "motu" (Post-delimitation)**
+**`mode <- "motu"` — step 14 (post-delimitation)**
 - Adds MOTU assignments to sequence names
 - Creates names: `genus_species_datasetID_MOTU##`
-- Exports FASTA and NEXUS formats
+- Exports `.fsname.fasta` and NEXUS formats
 
 **Input:**
 - Metadata CSV files for each marker
@@ -230,12 +272,13 @@ Follow installation instructions in [pipeline.md](pipeline.md) for:
 
 ---
 
-#### 3. genetic_data_analysis.R
+#### genetic_data_analysis.R — steps 4 and 15
 **Purpose:** Calculates genetic distances and evaluates barcoding gaps
 
-**Run this script twice:**
-1. **Pre-delimitation:** Using original species names
-2. **Post-delimitation:** Using MOTU assignments
+**Run this script twice** (worked copies `run/genetic_data_analysis_pre.R` and
+`run/genetic_data_analysis_post.R`):
+1. **Step 4, pre-delimitation:** grouping by original species names
+2. **Step 15, post-delimitation:** grouping by MOTU assignments
 
 **Analyses performed:**
 - Pairwise genetic distances (Kimura-2-parameter)
@@ -262,8 +305,12 @@ Follow installation instructions in [pipeline.md](pipeline.md) for:
 
 ---
 
-#### 4. haplotypes_stats.R
+#### haplotypes_stats.R — step 5
 **Purpose:** Generates haplotypes and calculates diversity statistics
+
+Run both worked copies: `run/haplotypes_stats_comb.R` (ingroup only, feeds the
+networks in step 16) and `run/haplotypes_stats_out.R` (outgroup-inclusive, feeds
+the rooted trees in steps 8 and 11).
 
 **Analyses performed:**
 - Haplotype identification using simple indel coding (SIC)
@@ -287,7 +334,7 @@ Follow installation instructions in [pipeline.md](pipeline.md) for:
 
 ---
 
-#### 5. delim_GMYC.R
+#### delim_GMYC.R — step 12
 **Purpose:** Performs GMYC (Generalized Mixed Yule Coalescent) species delimitation
 
 **Prerequisites:**
@@ -310,7 +357,7 @@ Follow installation instructions in [pipeline.md](pipeline.md) for:
 
 ---
 
-#### 6. specimen_assignment.R
+#### specimen_assignment.R — step 17
 **Purpose:** Assigns specimens/haplotypes to MOTUs using multiple methods
 
 **Methods implemented:**
@@ -341,14 +388,15 @@ Follow installation instructions in [pipeline.md](pipeline.md) for:
 ### Supporting Files
 
 #### pipeline.md
-Detailed step-by-step instructions for the complete pipeline, including:
-- External software installation
-- Command-line tool usage
-- BEAST configuration
-- Haplotype network generation
+The runnable protocol: the exact command, options and outputs for every one of
+the 17 steps, including the external tools (ABGD, ASAP, IQ-TREE, mPTP, bPTP,
+BEAST2, fastHaN). Same step numbers as this document.
+
+#### PROTOCOL_CHANGES.md
+What changed when the protocol was consolidated, and why.
 
 #### rrr_trouble.sh
-System dependency installation guide for troubleshooting R package installation issues.
+Which system library to install for each R package that fails to build.
 
 ---
 
@@ -356,219 +404,125 @@ System dependency installation guide for troubleshooting R package installation 
 
 ### Quick Start
 
-1. **Set your working directory** in each script:
-   ```r
-   setwd("/path/to/your/project")
+1. Set the project root once per shell and activate the R environment:
+
+   ```bash
+   export PROJ=/path/to/species-delimitation
+   cd "$PROJ"
+   micromamba activate speciesdelim
    ```
 
-2. **Run scripts in order:**
+2. For the *Himantura* nd2 example, run the worked copies (they already point at
+   this repo); for a new dataset, edit the `# *CHANGE*` lines in the `scripts/`
+   templates first. Follow [pipeline.md](pipeline.md) for the external tools
+   (steps 6–11, 16).
 
-   ```r
-   # Phase 1: Data Preparation
-   source("scripts/data_extraction_GB_BOLD.R")
-   # Manual cleaning in Geneious
-   source("scripts/naming_convention.R")  # mode = "nexus"
-   source("scripts/genetic_data_analysis.R")  # pre-delimitation
-   source("scripts/haplotypes_stats.R")
+   ```bash
+   # Phase 1 — data preparation
+   Rscript scripts/data_extraction_GB_BOLD.R          # 1
+   #        curation in Geneious                        2
+   Rscript scripts/naming_convention.R                # 3   (mode <- "nexus")
+   Rscript run/genetic_data_analysis_pre.R            # 4
+   Rscript run/haplotypes_stats_comb.R               # 5
+   Rscript run/haplotypes_stats_out.R                # 5
 
-   # Phase 2: Species Delimitation
-   # Run external tools (see pipeline.md)
-   source("scripts/delim_GMYC.R")
-   # Determine consensus MOTUs manually
+   # Phase 2 — species delimitation (steps 6–11 are external, see pipeline.md)
+   Rscript scripts/delim_GMYC.R                       # 12
+   #        consensus MOTUs -> data/Him_nd2_motus.csv  13
 
-   # Phase 3: Post-Delimitation
-   source("scripts/naming_convention.R")  # mode = "motu"
-   source("scripts/genetic_data_analysis.R")  # post-delimitation
-   source("scripts/specimen_assignment.R")
+   # Phase 3 — post-delimitation
+   Rscript scripts/naming_convention.R                # 14  (mode <- "motu")
+   Rscript run/genetic_data_analysis_post.R           # 15
+   #        fastHaN networks, see pipeline.md          16
+   Rscript run/specimen_assignment.R                 # 17
    ```
 
-### Detailed Workflow
+### Step-by-step commands
 
-#### Step 1: Data Extraction
+The exact command for every step — options to set, files produced, external-tool
+invocations — is in **[pipeline.md](pipeline.md)**, the single source of truth,
+using the same step numbers as this document.
 
-```r
-# Edit script to specify:
-# - target_mark (COI, nd2, or cytb)
-# - NCBI query string
-# - Species list for filtering
-# - Output file names
+At-a-glance:
 
-source("scripts/data_extraction_GB_BOLD.R")
-```
-
-**Expected output:** Raw sequences and metadata in `data/` folder
-
----
-
-#### Step 2: Manual Data Cleaning
-
-Use Geneious (or similar software) to:
-- Align sequences using MAFFT or MUSCLE
-- Remove poor quality sequences
-- Trim alignment ends
-- Check for stop codons (protein-coding genes)
-- Export cleaned alignment as FASTA
-
-Save cleaned files as `Him_[marker]_comb.fasta`
-
----
-
-#### Step 3: Standardize Naming
-
-```r
-# Edit script to set mode = "nexus"
-# Verify input file paths
-
-source("scripts/naming_convention.R")
-```
-
-**Expected output:**
-- Combined metadata CSV
-- Standardized FASTA files
-- PHYLIP format files
-
----
-
-#### Step 4: Pre-Delimitation Analysis
-
-```r
-# Edit script to specify:
-# - Input file (pre-delimitation)
-# - Output prefix = "pre"
-
-source("scripts/genetic_data_analysis.R")
-source("scripts/haplotypes_stats.R")
-```
-
-**Expected output:**
-- Genetic distance matrices
-- Barcoding gap plots
-- Haplotype assignments
-- Diversity statistics
-
----
-
-#### Step 5: Species Delimitation
-
-Follow instructions in [pipeline.md](pipeline.md) to run:
-- ABGD (distance-based)
-- ASAP (distance-based)
-- IQ-TREE (ML tree construction)
-- mPTP and bPTP (tree-based)
-- BEAST → TreeAnnotator (ultrametric tree)
-- GMYC (tree-based)
-
-```r
-source("scripts/delim_GMYC.R")
-```
-
----
-
-#### Step 6: Consensus MOTUs
-
-Compare results from different methods:
-1. Create a spreadsheet with all delimitation results
-2. Identify MOTUs supported by ≥2 methods
-3. Create consensus column in CSV file
-4. Save as `Him_[marker]_motus.csv`
-
-**Required columns:**
-- `dataset_id` - Matches FASTA sequence names
-- `species` - Original species name
-- `consensus` - Consensus MOTU number (e.g., 1, 2, 3...)
-
----
-
-#### Step 7: Post-Delimitation Analysis
-
-```r
-# Edit naming_convention.R to set mode = "motu"
-source("scripts/naming_convention.R")
-
-# Edit genetic_data_analysis.R to:
-# - Use MOTU-labeled FASTA
-# - Set output prefix = "post"
-source("scripts/genetic_data_analysis.R")
-```
-
-**Expected output:**
-- Sequences with MOTU labels
-- Post-delimitation distance matrices
-- Updated barcoding gap plots
-
----
-
-#### Step 8: Specimen Assignment
-
-Create a reference file with one representative sequence per MOTU:
-1. Open haplotype FASTA in Geneious
-2. Select most representative haplotype for each MOTU
-3. Export as `Him_[marker]_motu_ref.fasta`
-
-```r
-source("scripts/specimen_assignment.R")
-```
-
-**Expected output:**
-- Assignment results from 4 methods
-- Sensitivity/specificity optimization plot
-
----
+| Step | What | Where |
+|------|------|-------|
+| 1  | Download + pool sequences | `scripts/data_extraction_GB_BOLD.R` |
+| 2  | Align, QC, clean species names | Geneious (manual) |
+| 3  | Standardise names → `.fsname.fasta`, `.phy` | `scripts/naming_convention.R` (`"nexus"`) |
+| 4  | Pre-delimitation distances + barcoding gap | `run/genetic_data_analysis_pre.R` |
+| 5  | Haplotypes + diversity stats | `run/haplotypes_stats_comb.R`, `run/haplotypes_stats_out.R` |
+| 6  | ABGD | `software/ABGDpy/src/abgd/abgd` |
+| 7  | ASAP | `software/ASAPy/src/asap/asap` |
+| 8  | ML tree (ingroup + rooted) | IQ-TREE |
+| 9  | mPTP | `mptp` |
+| 10 | bPTP | `bPTP.py` or <https://species.h-its.org/> |
+| 11 | Ultrametric tree | BEAST2 → TreeAnnotator |
+| 12 | GMYC | `scripts/delim_GMYC.R` |
+| 13 | Consensus MOTUs → `Him_<marker>_motus.csv` | manual (≥2 methods agree) |
+| 14 | Append `_MOTU##` to names | `scripts/naming_convention.R` (`"motu"`) |
+| 15 | Post-delimitation distances + barcoding gap | `run/genetic_data_analysis_post.R` |
+| 16 | Haplotype networks | fastHaN → tcsBU |
+| 17 | Specimen assignment (BCMA/BP/FZ/FZKMER) | `run/specimen_assignment.R` |
 
 ## File Naming Conventions
 
-### Input Files
+`<marker>` is `nd2`, `coi`, or `cytb`.
 
-- `Him_[marker]_dataset.fasta` - Raw sequences from databases
-- `Him_[marker]_metadata.csv` - Sequence metadata
-- `Him_[marker]_comb.fasta` - Cleaned and aligned sequences
-- `Him_[marker]_motus.csv` - Consensus MOTU assignments
+| File | Produced by | Contents |
+|------|-------------|----------|
+| `Him_<marker>_dataset.fasta` | step 1 | raw sequences from NCBI/BOLD |
+| `Him_<marker>_metadata.csv` | step 1 | accession, locality, coordinates, … |
+| `Him_<marker>_comb.fasta` | step 2 | curated, aligned ingroup |
+| `Him_<marker>_out.fasta` | step 2 | curated, aligned, outgroups included |
+| `Him_<marker>_comb.fsname.fasta` | step 3 | standardised names (pre-delimitation) |
+| `Him_<marker>_comb.phy` | step 3 | PHYLIP, for fastHaN (step 16) |
+| `Him_<marker>_motus.csv` | step 13 | consensus MOTU per `dataset_id` |
+| `Him_<marker>_motus.fsname.fasta` | step 14 | names with `_MOTU##` appended |
+| `Him_<marker>_{comb,out}_haplotypes.fasta` | step 5 | one sequence per haplotype |
+| `Him_<marker>_motu_ref.fasta` | before step 17 | one representative sequence per MOTU |
 
-### Output Files
-
-- `Him_[marker]_comb.fsname.fasta` - Standardized names (pre-delimitation)
-- `Him_[marker]_motus.fsname.fasta` - With MOTU labels (post-delimitation)
-- `Him_[marker]_out_haplotypes.fasta` - Haplotype sequences
-- `Him_[marker]_motu_ref.fasta` - Reference sequences (1 per MOTU)
-
-### Naming Pattern
-
-Sequence names follow this pattern:
-- **Pre-delimitation:** `genus_species_datasetID`
-  - Example: `Him_uarnak_Him3.001`
-
-- **Post-delimitation:** `genus_species_datasetID_MOTU##`
-  - Example: `Him_uarnak_Him3.001_MOTU01`
+**Sequence-name pattern:**
+- Pre-delimitation: `genus_species_datasetID` — e.g. `Him_uarnak_Him3.001`
+- Post-delimitation: `genus_species_datasetID_MOTU##` — e.g. `Him_uarnak_Him3.001_MOTU01`
 
 ### Directory Structure
 
+Everything except `README.md`, `pipeline.md` and `scripts/` is git-ignored
+(sequence data, tool output, downloaded software — see `.gitignore`).
+
 ```
-project/
-├── data/                       # Input/output data files
-│   ├── Him_nd2_dataset.fasta
-│   ├── Him_nd2_metadata.csv
-│   ├── Him_nd2_comb.fasta
-│   └── Him_nd2_motus.csv
-├── nd2/                        # Marker-specific outputs
-│   ├── abgd.out/              # ABGD results
-│   ├── asap.out/              # ASAP results
-│   ├── iqtree.out/            # IQ-TREE results
-│   ├── mptp.out/              # mPTP results
-│   ├── bptp.out/              # bPTP results
-│   ├── gmyc.out/              # GMYC results
-│   │   └── beast.out/         # BEAST/TreeAnnotator files
-│   ├── gen_dist/              # Genetic distance analysis
-│   ├── haplo_stats/           # Haplotype statistics
-│   └── spec_assign/           # Specimen assignment results
-├── cytb/                       # Similar structure for cytb
-├── coi/                        # Similar structure for COI
-└── scripts/                    # R scripts
-    ├── data_extraction_GB_BOLD.R
-    ├── naming_convention.R
-    ├── genetic_data_analysis.R
-    ├── haplotypes_stats.R
-    ├── delim_GMYC.R
-    └── specimen_assignment.R
+species-delimitation/
+├── README.md   pipeline.md   PROTOCOL_CHANGES.md
+├── data/                       # input + intermediate data (git-ignored)
+│   ├── Him_nd2_dataset.fasta       # step 1
+│   ├── Him_nd2_metadata.csv        # step 1
+│   ├── Him_nd2_comb.fasta          # step 2 (curated alignment)
+│   ├── Him_nd2_comb.fsname.fasta   # step 3
+│   ├── Him_nd2_comb.phy            # step 3  (fastHaN input)
+│   ├── Him_nd2_motus.csv           # step 13 (consensus)
+│   ├── Him_nd2_motus.fsname.fasta  # step 14
+│   └── Him_nd2_motu_ref.fasta      # step 17 (one seq per MOTU)
+├── nd2/                        # marker-specific output (git-ignored)
+│   ├── abgd.out/  asap.out/  iqtree.out/  mptp.out/  bptp.out/
+│   ├── gmyc.out/ └── beast.out/
+│   ├── gen_dist/               # steps 4 + 15
+│   ├── haplo_stats/            # step 5
+│   ├── networks.out/           # step 16
+│   └── spec_assign/            # step 17
+├── coi/   cytb/                # same layout for the other markers
+├── scripts/                    # generic templates (tracked)
+│   ├── data_extraction_GB_BOLD.R   naming_convention.R
+│   ├── genetic_data_analysis.R     haplotypes_stats.R
+│   ├── delim_GMYC.R                specimen_assignment.R
+│   └── rrr_trouble.sh
+├── run/                        # worked copies for the nd2 study (git-ignored)
+│   ├── genetic_data_analysis_pre.R    genetic_data_analysis_post.R
+│   ├── haplotypes_stats_comb.R        haplotypes_stats_out.R
+│   └── specimen_assignment.R
+└── software/                   # built tools (git-ignored)
+    ├── ABGDpy/  ASAPy/         # iTaxoTools forks; C binaries under src/
+    └── fastHaN/
 ```
 
 ## Customization
@@ -614,16 +568,21 @@ Modify in the ggplot2 `scale_*` or base R `col=` parameters.
 
 **Problem:** R packages fail to install due to missing system libraries
 
-**Solution:**
-```bash
-# Run the dependency installer
-bash scripts/rrr_trouble.sh
+**Solution:** install the system libraries (see
+[rrr_trouble.sh](scripts/rrr_trouble.sh) for which one fixes which package),
+then retry.
 
-# Or install specific dependencies
-sudo apt install libcurl4-openssl-dev libssl-dev
+**`splits` (step 12):** archived from CRAN and R-Forge is often down. Fall back
+to the CRAN archive:
+```r
+remotes::install_version("splits", "1.0-20")
 ```
+`paran` is a hard dependency of the current `splits` and is loaded by
+`delim_GMYC.R` even though the script does not call it — install it too, or
+delete the `paran` entries from the script's `packages` vector and `library()`
+call.
 
-See [rrr_trouble.sh](scripts/rrr_trouble.sh) for complete list.
+**`BarcodingR` (step 17):** also archived — `remotes::install_version("BarcodingR", "1.0-3")`.
 
 ---
 
@@ -679,10 +638,33 @@ See [rrr_trouble.sh](scripts/rrr_trouble.sh) for complete list.
 **Problem:** R runs out of memory during distance calculations
 
 **Solutions:**
-- Increase R memory limit: `memory.limit(size = 16000)` (Windows)
-- Use `gc()` to free up memory between steps
-- Consider analyzing markers separately
-- Use a machine with more RAM
+- Use `gc()` to free memory between steps
+- Analyse markers separately
+- Use a machine with more RAM (there is no `memory.limit()` on Linux/macOS, and
+  it was removed from R on Windows in 4.2)
+
+---
+
+#### 7. fastHaN reads the wrong number of sequences
+
+**Problem:** `fastHaN … mjn` reports `seq_num=` one higher than the alignment.
+
+**Cause:** fastHaN trusts the count in the first line of the PHYLIP file
+(`<n_seq> <n_sites>`). If that header is stale the network is built from a
+phantom sequence.
+
+**Solution:** make the header match
+`grep -c '>' data/Him_<marker>_comb.fsname.fasta` before running step 16.
+
+---
+
+#### 8. `localMinima` error in specimen_assignment.R
+
+**Problem:** the `scripts/` template does `spider::localMinima(pGen_dist)`
+without extracting `$localMinima`, so `opt_thresh` is a list, not a number.
+
+**Solution:** already fixed in `run/specimen_assignment.R`; in the template,
+use `spider::localMinima(pGen_dist)$localMinima`.
 
 ---
 
@@ -719,4 +701,4 @@ This pipeline was developed for molecular species delimitation of stingray speci
 
 ---
 
-**Last updated:** 2025
+**Last updated:** 2026-08
